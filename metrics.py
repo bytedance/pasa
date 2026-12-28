@@ -28,7 +28,7 @@ pred_files = glob.glob(args.output_folder + "/*.json")
 crawler_recalls, precisions, recalls, recalls_100, recalls_50, recalls_20, actions, scores = [], [], [], [], [], [], [], []
 for pred_file in tqdm(pred_files):
     paper_root = json.load(open(pred_file))
-    crawled_papers, crawled_paper_set, selected_paper_set, queue, action, score = [], set(), set(), [paper_root], 0, []
+    scores_by_title, selected_paper_set, queue, action, score = {}, set(), [paper_root], 0, []
     answer_paper_set = set([keep_letters(paper) for paper in paper_root["extra"]["answer"]])
     while len(queue) > 0:
         node, queue = queue[0], queue[1:]
@@ -41,9 +41,8 @@ for pred_file in tqdm(pred_files):
                 if i["select_score"] > 0.5:
                     selected_paper_set.add(keep_letters(i["title"]))
                     total_score += 1
-                if keep_letters(i["title"]) not in crawled_paper_set:
-                    crawled_paper_set.add(keep_letters(i["title"]))
-                    crawled_papers.append([keep_letters(i["title"]), i["select_score"]])
+                title = keep_letters(i["title"])
+                scores_by_title[title] = max(scores_by_title.get(title, i["select_score"]), i["select_score"])
         score.append(total_score)
     actions.append(action)
     scores.append(sum(score) / len(score) if len(score) > 0 else 0)
@@ -59,10 +58,10 @@ for pred_file in tqdm(pred_files):
                     queue.append(i)
                     if i["select_score"] > 0.5:
                         selected_paper_set.add(keep_letters(i["title"]))
-                    if keep_letters(i["title"]) not in crawled_paper_set:
-                        crawled_paper_set.add(keep_letters(i["title"]))
-                        crawled_papers.append([keep_letters(i["title"]), i["select_score"]])
-    crawled_papers.sort(key=lambda x: x[1], reverse=True)
+                    title = keep_letters(i["title"])
+                    scores_by_title[title] = max(scores_by_title.get(title, i["select_score"]), i["select_score"])
+    crawled_paper_set = set(scores_by_title)
+    crawled_papers = sorted(scores_by_title.items(), key=lambda x: x[1], reverse=True)
     crawled_20, crawled_50, crawled_100 = set(), set(), set()
     for i in range(100):
         if i >= len(crawled_papers):
