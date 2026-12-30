@@ -117,7 +117,8 @@ class PaperAgent:
     def search(self):
         prompt = self.prompts["generate_query"].format(user_query=self.user_query).strip()
         queries = self.crawler.infer(prompt)
-        queries = [q.strip() for q in re.findall(self.templates["search_template"], queries, flags=re.DOTALL)][:self.search_queries]
+        matches = re.findall(self.templates["search_template"], queries, flags=re.DOTALL)
+        queries = list(dict.fromkeys(q.strip() for q in matches if q.strip()))[:self.search_queries]
         PaperAgent.do_parallel(self.search_paper, (queries,), len(queries))
 
     def get_paper_content(self, new_expand, crawl_prompts, have_full_paper):
