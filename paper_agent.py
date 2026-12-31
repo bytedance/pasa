@@ -153,7 +153,8 @@ class PaperAgent:
                 continue
             
             arxiv_id = searched_paper["arxiv_id"]
-            with lock:
+            # Each expanding paper has its own queue lock, but all share touch_ids.
+            with self.lock:
                 if arxiv_id not in self.root.extra["touch_ids"]:
                     self.root.extra["touch_ids"].append(arxiv_id)
                 else:
